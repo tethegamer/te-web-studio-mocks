@@ -317,13 +317,13 @@ h1,h2,h3{font-family:'Chivo',sans-serif;font-weight:700}
 .nav .brand{font-family:'Chivo',sans-serif;font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:14px}
 .nav a{color:#fff;text-decoration:none;background:#c0392b;padding:10px 16px;font-weight:700;font-size:14px;border-radius:4px;white-space:nowrap}
 .hero{display:grid;background:#0b1f3a;color:#fff}
-.hero img{width:100%;height:min(48vh,380px);object-fit:cover;object-position:center 30%}
-.hero .in{padding:32px 22px 100px;max-width:640px}
+.hero img{width:100%;height:min(32vh,230px);object-fit:cover;object-position:center 30%}
+.hero .in{padding:24px 22px 88px;max-width:640px}
 .eyebrow{letter-spacing:.16em;text-transform:uppercase;font-size:11px;color:#9eb4c9;font-weight:700}
 .hero h1{font-size:clamp(32px,8vw,56px);line-height:1.05;margin:8px 0 12px}
 .hero p{color:#c5d0db;max-width:500px}
 .rate{margin:16px 0;font-size:14px}.rate b{color:#f0c14b}
-.btn{display:inline-block;padding:14px 22px;background:#c0392b;color:#fff;text-decoration:none;font-weight:700;border-radius:4px;margin-right:8px;margin-top:6px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.btn{display:inline-block;padding:13px 18px;background:#c0392b;color:#fff;text-decoration:none;font-weight:700;border-radius:4px;margin-top:0;font-size:15px}
 .btn.alt{background:transparent;border:1.5px solid #9eb4c9;color:#fff}
 section{padding:64px 22px}.wrap{max-width:980px;margin:0 auto}h2{font-size:clamp(26px,5vw,36px);margin-bottom:10px;color:#0b1f3a}
 .lead{color:#4a5a6a;max-width:560px}
@@ -341,7 +341,7 @@ body=f"""<div class="nav"><div class="brand">Carolina Car Care</div><a href="{te
 <h1>Exhaust, inspections &amp; honest auto repair</h1>
 <p>A local shop on Rainbow Drive — custom and replacement exhaust, North Carolina state inspections, and everyday auto repair.</p>
 <div class="rate"><b>★ 4.9</b> from 218 Google reviews</div>
-<a class="btn" href="{tel(p)}">Call {p}</a><a class="btn alt" href="{maps(n,a)}">Get directions</a></div></header>
+<div class="btns"><a class="btn" href="{tel(p)}">Call {p}</a><a class="btn alt" href="{maps(n,a)}">Get directions</a></div></div></header>
 <section><div class="wrap"><h2>What we work on</h2><p class="lead">Sample service list — your real services and any current specials go here.</p>
 <div class="svcs"><div class="svc">{photo('a.jpg','Sparks during auto work, stock photo')}<div><h3>Exhaust systems</h3><p>Custom and replacement exhaust, mufflers and related work. <em>(Sample)</em></p></div></div>
 <div class="svc">{photo('b.jpg','Car engine, stock photo')}<div><h3>NC inspections</h3><p>North Carolina state inspections. <em>(Sample)</em></p></div></div>

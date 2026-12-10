@@ -129,9 +129,9 @@ a{color:var(--pink)}
 .col{display:grid;gap:1rem;align-content:start;min-width:0}
 .panel{background:rgba(36,5,25,.55);border:1px solid var(--line);border-radius:var(--r);padding:1.1rem;min-width:0;scroll-margin-top:76px}
 .step{display:flex;align-items:center;gap:.7rem;margin:0 0 .9rem;font-size:1.1rem;font-weight:600}
-.step span{width:30px;height:30px;border-radius:50%;background:var(--hot);display:grid;place-items:center;font-size:.9rem}
+.step span{width:30px;height:30px;border-radius:50%;background:var(--hot);color:#3d0830;display:grid;place-items:center;font-size:.9rem}
 .chips{display:flex;gap:.45rem;overflow-x:auto;padding-bottom:.6rem;margin:0 -.2rem .6rem;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-.chips button{flex:none;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--cream);border-radius:999px;padding:.5rem .95rem;font:500 .88rem var(--sans);cursor:pointer;min-height:40px}
+.chips button{flex:none;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--cream);border-radius:999px;padding:.5rem .95rem;font:500 .88rem var(--sans);cursor:pointer;min-height:44px}
 .chips button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#3d0830}
 .pick{padding:.85rem 0;border-top:1px dashed var(--line)}
 .pick:first-child{border-top:0}
@@ -202,7 +202,7 @@ input[type=date]{color-scheme:dark}
 /* floating cart bar */
 .cartbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:.9rem;background:var(--hot);color:#3d0830;text-decoration:none;font-weight:600;padding:.7rem 1.1rem;border-radius:999px;box-shadow:0 10px 28px rgba(0,0,0,.45);width:max-content;max-width:calc(100vw - 24px)}
 .cartbar .cb-total{font-size:1.1rem}
-.cartbar .cb-go{background:#fff;color:var(--hot);border-radius:999px;padding:.2rem .8rem;font-size:.85rem}
+.cartbar .cb-go{background:#fff;color:#3d0830;border-radius:999px;padding:.2rem .8rem;font-size:.85rem}
 .toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--cream);color:var(--berry-800);padding:.7rem 1.2rem;border-radius:999px;font-weight:600;font-size:.92rem;box-shadow:0 10px 28px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.25s;z-index:70;max-width:calc(100vw - 24px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -223,7 +223,7 @@ input[type=date]{color-scheme:dark}
 @media (min-width:960px){
   .nav-toggle{display:none}
   .nav{position:static;display:flex;flex-direction:row;align-items:center;gap:.3rem;background:none;border:0;box-shadow:none;padding:0}
-  .nav a{border:0;color:#3d0830;padding:.5rem .9rem;border-radius:999px;font-size:.95rem}
+  .nav a{border:0;color:#3d0830;padding:.7rem .9rem;border-radius:999px;font-size:.95rem;min-height:44px;display:inline-flex;align-items:center}
   .nav a:hover,.nav a.active{background:rgba(61,8,48,.14);color:#3d0830}
   .nav .nav-cta{margin:0 0 0 .4rem;background:var(--berry-800);color:#fff;padding:.55rem 1.2rem}
   .brand-name{font-size:2rem}
@@ -254,18 +254,13 @@ input[type=date]{color-scheme:dark}
 
 /* toast: single line, check mark never wraps alone */
 .toast{white-space:nowrap}
-.summary-text .sl{display:block;padding-left:4ch;text-indent:-4ch;white-space:pre-wrap}
+.summary-text .sl{display:block;white-space:pre-wrap}
+.summary-text .sl-item{padding-left:4ch;text-indent:-4ch}
 
 /* second review */
 .contact a{display:inline-block;padding:.6rem 0}
 .brand{min-height:44px}
 .lead a{display:inline-block;padding:.6rem .35rem;margin:-.6rem 0}
-/* toast on mobile: just above the floating cart bar, one line */
-@media (max-width:959px){
-  .toast{top:auto;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,16px);white-space:nowrap;max-width:calc(100vw - 16px);font-size:.86rem;padding:.6rem 1rem}
-  .toast.show{transform:translate(-50%,0)}
-  body:has(.cartbar[hidden]) .toast{bottom:calc(20px + env(safe-area-inset-bottom))}
-}
 .foot-tag{text-wrap:balance}
 @media (max-width:420px){.foot-tag{font-size:1.65rem}}
 
@@ -300,3 +295,13 @@ input[type=date]{color-scheme:dark}
 .btn-pay:disabled{opacity:.7;cursor:progress}
 .pay-banner{border-radius:14px;padding:.9rem 1rem;margin:0 0 1rem;font-weight:600;background:rgba(255,255,255,.08);border:1px solid var(--line)}
 .pay-banner.ok{background:rgba(80,200,120,.16);border-color:#7fe0a0;color:#d9ffe6}
+
+/* toast: always just under the sticky header, never over cart/steppers/add buttons */
+.toast{top:calc(var(--hdr-h, 60px) + 8px + env(safe-area-inset-top));bottom:auto;transform:translate(-50%,-16px);white-space:nowrap;max-width:calc(100vw - 16px)}
+.toast.show{transform:translate(-50%,0)}
+
+/* confirmation shown on the tapped button itself */
+[data-add],#btnCopy{position:relative}
+[data-add].confirmed::after,#btnCopy.confirmed::after{content:attr(data-confirm);position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;background:#3d0830;color:#fff;font:600 .9rem var(--sans);white-space:nowrap;z-index:2;pointer-events:none}
+/* toast element kept only as a screen-reader live region (visual floating toast removed: it covered controls) */
+.toast{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;padding:0;border:0;opacity:0!important}

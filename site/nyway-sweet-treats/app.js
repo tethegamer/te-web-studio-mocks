@@ -182,6 +182,7 @@ function renderPicks(){
 /* ---------- cart ---------- */
 const cart = new Map(); // key -> {item, opt, choice, qty}
 const CART_KEY = 'nyway-cart-v1';
+const MAX_QTY = 50; // max quantity per cart line
 function saveCart(){
   try { localStorage.setItem(CART_KEY, JSON.stringify([...cart.values()].map(l => ({item: l.item.id, opt: l.opt[0], choice: l.choice, qty: l.qty})))); } catch(e){}
 }
@@ -192,7 +193,7 @@ function loadCart(){
     arr.forEach(x => {
       const item = ITEMS[x.item]; if (!item) return;
       const opt = item.options.find(o => o[0] === x.opt); if (!opt) return;
-      const qty = Math.max(1, Math.min(999, parseInt(x.qty, 10) || 1));
+      const qty = Math.max(1, Math.min(MAX_QTY, parseInt(x.qty, 10) || 1));
       const choice = item.choices && item.choices.includes(x.choice) ? x.choice : '';
       cart.set([item.id, choice, opt[0]].join('|'), {item, opt, choice, qty});
     });
@@ -204,7 +205,7 @@ function addToCart(itemId, optLabelKey, choice){
   const opt = item.options.find(o => o[0] === optLabelKey); if (!opt) return;
   const key = [itemId, choice || '', opt[0]].join('|');
   const line = cart.get(key);
-  if (line) line.qty++; else cart.set(key, {item, opt, choice: choice || '', qty: 1});
+  if (line) line.qty = Math.min(MAX_QTY, line.qty + 1); else cart.set(key, {item, opt, choice: choice || '', qty: 1});
   update();
 }
 function lineName(l){ return l.item.hideName ? l.item.cat.name : l.item.name; }
@@ -229,8 +230,15 @@ function calc(){
   const delivery = (cart.size > 0 && $('input[name=fulfil]:checked').value === 'delivery') ? DELIVERY_FEE : 0;
   return {items, addons, checked, delivery, count, hasPlus, total: items + addons + delivery};
 }
+let cartSig = null;
 function renderCart(){
-  const box = $('#cartLines'); box.innerHTML = '';
+  const box = $('#cartLines');
+  // Only rebuild the cart DOM when the cart itself changed, so typing in the form
+  // (or a field losing focus) never replaces the stepper/Remove buttons mid-tap.
+  const sig = JSON.stringify([...cart.entries()].map(([k, l]) => [k, l.qty, l.opt[1]]));
+  if (sig === cartSig && box.childNodes.length) return;
+  cartSig = sig;
+  box.innerHTML = '';
   if (!cart.size){ box.appendChild(el('p', 'empty', 'Your cart is empty. Tap a treat above to add it.')); return; }
   cart.forEach((l, key) => {
     const d = el('div', 'line');
@@ -280,6 +288,10 @@ function sanitizePhone(p){ // E.164 for sms:/tel: links, e.g. 9802099747 -> +198
   if (d.length === 11 && d[0] === '1') return '+' + d;
   return d;
 }
+function validPhone(p){ // exactly 10 digits, or 11 starting with 1
+  const d = p.replace(/\D/g, '');
+  return d.length === 10 || (d.length === 11 && d[0] === '1');
+}
 function displayPhone(p){ // (980) 209-9747
   const d = p.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   return d.length === 10 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : p;
@@ -298,7 +310,7 @@ function update(){
   row('Estimated total', money(c.total) + (c.hasPlus ? '+' : ''), 'grand');
   const text = buildSummary(c);
   const pre = $('#summaryText'); pre.textContent = '';
-  text.split('\n').forEach(t => { const sp = document.createElement('span'); sp.className = 'sl'; sp.textContent = t || '\u00a0'; pre.appendChild(sp); });
+  text.split('\n').forEach(t => { const sp = document.createElement('span'); sp.className = /^\s+- /.test(t) ? 'sl sl-item' : 'sl'; sp.textContent = t || '\u00a0'; pre.appendChild(sp); });
   // contact links (re-built each update so they always carry the latest summary)
   if (CONTACT.phone) $('#btnText').href = 'sms:' + sanitizePhone(CONTACT.phone) + '?&body=' + encodeURIComponent(text);
   if (CONTACT.email) $('#btnEmail').href = 'mailto:' + CONTACT.email + '?subject=' + encodeURIComponent(BIZ + ' order request' + (F.name() ? ' - ' + F.name() : '')) + '&body=' + encodeURIComponent(text);
@@ -311,7 +323,8 @@ function update(){
   return text;
 }
 
-function validate(){
+function validate(opts){
+  const scroll = !opts || opts.scroll !== false;
   $$('.bad').forEach(e => e.classList.remove('bad'));
   const need = [];
   if (!cart.size) need.push([ $('#picks'), 'Add at least one treat to your cart.' ]);
@@ -321,16 +334,29 @@ function validate(){
   if (F.fulfil() === 'delivery' && !F.addr()) need.push([ $('#fAddr'), 'Add your delivery address.' ]);
   if (!F.name()) need.push([ $('#fName'), 'Add your name.' ]);
   if (!F.phone()) need.push([ $('#fPhone'), 'Add your phone number.' ]);
-  else if (F.phone().replace(/\D/g, '').length < 10) need.push([ $('#fPhone'), 'Enter a valid phone number.' ]);
+  else if (!validPhone(F.phone())) need.push([ $('#fPhone'), 'Enter a valid phone number.' ]);
   const err = $('#formError');
   if (!need.length){ err.hidden = true; return true; }
   need.forEach(([e]) => { if (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA') e.classList.add('bad'); });
   err.textContent = need.map(n => n[1]).join(' ');
   err.hidden = false;
-  const first = need[0][0];
-  first.scrollIntoView({block:'center', behavior:'smooth'});
-  if (first.tagName === 'INPUT') first.focus({preventScroll:true});
+  if (scroll){
+    const first = need[0][0];
+    first.scrollIntoView({block:'center', behavior:'smooth'});
+    if (first.tagName === 'INPUT') first.focus({preventScroll:true});
+  }
   return false;
+}
+
+// Visible confirmation appears on the tapped button itself, so no floating toast covers content.
+// #toast stays as a visually hidden aria-live region for screen readers.
+const confirmT = new WeakMap();
+function confirmOn(btn, msg){
+  if (!btn) return;
+  btn.dataset.confirm = msg;
+  btn.classList.add('confirmed');
+  clearTimeout(confirmT.get(btn));
+  confirmT.set(btn, setTimeout(() => btn.classList.remove('confirmed'), 1600));
 }
 
 let toastT;
@@ -384,6 +410,7 @@ function init(){
       add.classList.add('flash'); setTimeout(() => add.classList.remove('flash'), 250);
       const it = ITEMS[add.dataset.item];
       toast('Added ' + (it.hideName ? it.cat.name : it.name) + ' ✓');
+      confirmOn(add, 'Added \u2713');
       return;
     }
     const chip = e.target.closest('#chips button');
@@ -391,7 +418,7 @@ function init(){
     const line = e.target.closest('.line');
     if (line){
       const l = cart.get(line.dataset.key); if (!l) return;
-      if (e.target.closest('[data-inc]')) l.qty++;
+      if (e.target.closest('[data-inc]')) l.qty = Math.min(MAX_QTY, l.qty + 1);
       else if (e.target.closest('[data-dec]')){ l.qty--; if (l.qty <= 0) cart.delete(line.dataset.key); }
       else if (e.target.closest('[data-rm]')) cart.delete(line.dataset.key);
       else return;
@@ -401,7 +428,7 @@ function init(){
 
   $('#orderForm').addEventListener('input', update);
   $('#orderForm').addEventListener('change', update);
-  const revalidate = () => { if (!$('#formError').hidden) validate(); };
+  const revalidate = () => { if (!$('#formError').hidden) validate({scroll:false}); };
   $('#orderForm').addEventListener('input', revalidate);
   $('#orderForm').addEventListener('change', revalidate);
   document.addEventListener('click', e => { if (e.target.closest('[data-add],.stepper button')) setTimeout(revalidate, 0); });
@@ -411,6 +438,7 @@ function init(){
     if (!validate()) return;
     const ok = await copyText(update());
     toast(ok ? 'Order copied! Send it to us to confirm.' : 'Could not copy. Select the summary and copy it.');
+    confirmOn($('#btnCopy'), ok ? 'Copied \u2713' : 'Copy failed');
   });
   ['#btnText', '#btnEmail'].forEach(s => $(s).addEventListener('click', e => { update(); if (!validate()) e.preventDefault(); }));
 
@@ -426,7 +454,7 @@ function init(){
   if (payBtn){
     payBtn.hidden = !CHECKOUT_URL;
     payBtn.addEventListener('click', async () => {
-      if (!CHECKOUT_URL || !validate()) return;
+      if (!CHECKOUT_URL || !validate({scroll:false})) return;
       const payload = {
         cart: [...cart.values()].map(l => ({item: l.item.id, option: l.opt[0], choice: l.choice, qty: l.qty})),
         fulfil: F.fulfil(),
@@ -506,6 +534,8 @@ function init(){
     if (e.key === 'Escape' && nav.classList.contains('open')){ closeNav(); tog.focus(); }
   });
   const hdr = $('.site-header');
+  const setHdrH = () => document.documentElement.style.setProperty('--hdr-h', Math.round(hdr.getBoundingClientRect().height) + 'px');
+  setHdrH(); window.addEventListener('resize', setHdrH);
   const onScroll = () => hdr.classList.toggle('scrolled', window.scrollY > 24);
   onScroll(); window.addEventListener('scroll', onScroll, {passive:true});
 

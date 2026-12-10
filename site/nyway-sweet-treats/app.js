@@ -7,7 +7,7 @@
      city:      e.g. 'Charlotte, NC'  (shown in the footer)
    "Copy order" always works.
    ===================================================================== */
-const CONTACT = {phone:'', email:'', instagram:'', city:''};
+const CONTACT = {phone:'9802099747', email:'nyhandrapolk0@gmail.com', instagram:'it_nyway', city:''};
 /* ===================================================================== */
 
 (() => {
@@ -237,7 +237,17 @@ function buildSummary(c){
   L.push('Payment is required upfront to secure the order.');
   return L.join('\n');
 }
-function sanitizePhone(p){ return p.replace(/[^\d+]/g, ''); }
+function sanitizePhone(p){ // E.164 for sms:/tel: links, e.g. 9802099747 -> +19802099747
+  const d = p.replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) return d;
+  if (d.length === 10) return '+1' + d;
+  if (d.length === 11 && d[0] === '1') return '+' + d;
+  return d;
+}
+function displayPhone(p){ // (980) 209-9747
+  const d = p.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  return d.length === 10 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : p;
+}
 function igUrl(v){ return /^https?:\/\//i.test(v) ? v : 'https://instagram.com/' + v.replace(/^@/, '').replace(/^instagram\.com\//i, ''); }
 
 function update(){
@@ -301,7 +311,7 @@ function applyContact(){
   const has = {phone: !!CONTACT.phone, email: !!CONTACT.email, instagram: !!CONTACT.instagram, city: !!CONTACT.city};
   $('#btnText').hidden = !has.phone;
   $('#btnEmail').hidden = !has.email;
-  if (has.phone){ const li = $('#cPhone'); li.hidden = false; const a = $('a', li); a.href = 'tel:' + sanitizePhone(CONTACT.phone); a.textContent = CONTACT.phone; }
+  if (has.phone){ const li = $('#cPhone'); li.hidden = false; const a = $('a', li); a.href = 'tel:' + sanitizePhone(CONTACT.phone); a.textContent = displayPhone(CONTACT.phone); }
   if (has.email){ const li = $('#cEmail'); li.hidden = false; const a = $('a', li); a.href = 'mailto:' + CONTACT.email; a.textContent = CONTACT.email; }
   if (has.instagram){ const li = $('#cInsta'); li.hidden = false; const a = $('a', li); a.href = igUrl(CONTACT.instagram); a.textContent = 'Instagram: @' + CONTACT.instagram.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/\/$/, ''); }
   if (has.city){ const li = $('#cCity'); li.hidden = false; li.textContent = 'Serving ' + CONTACT.city; }

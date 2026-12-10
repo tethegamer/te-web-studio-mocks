@@ -137,6 +137,7 @@
     <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><span></span><span></span><span></span></button>
     <nav class="nav" id="nav" aria-label="Main">
       <a href="#featured">Featured</a>
+      <a href="#gallery">Gallery</a>
       <a href="#menu">Menu</a>
       <a href="#addons">Add-ons</a>
       <a href="#policies">Policies</a>
@@ -160,11 +161,16 @@
   <div class="hero-inner">
     <svg class="hero-crown"><use href="#i-crown"/></svg>
     <h1 class="logo"><span class="logo-script">NYWAY</span><span class="logo-sub">Sweet Treats</span></h1>
-    <p class="tagline">A Little Sweetness. A Lot of Luxury.</p>
+    <p class="tagline"><span>A Little Sweetness.</span> <span>A Lot of Luxury.</span></p>
     <div class="cta-row">
       <a class="btn btn-primary" href="#order">Order Now</a>
       <a class="btn btn-ghost" href="#menu">See the Menu</a>
     </div>
+    <figure class="hero-clip">
+      <video id="heroVideo" muted loop playsinline preload="metadata" poster="media/hero-poster.jpg" disablepictureinpicture aria-label="Short clip of NYWAY chocolate covered strawberries and treats">
+        <source src="media/hero-clip.mp4" type="video/mp4">
+      </video>
+    </figure>
     <div class="hero-art" aria-hidden="true">
       <svg class="a a1"><use href="#i-cakepop"/></svg>
       <svg class="a a2"><use href="#i-strawberry"/></svg>
@@ -199,6 +205,30 @@
     <noscript><p class="lead">Please turn on JavaScript to see the menu and build an order.</p></noscript>
   </div>
 </section>
+
+<!-- GALLERY -->
+<section class="section" id="gallery">
+  <div class="wrap">
+    <p class="eyebrow">Made by hand</p>
+    <h2 class="script-h">Gallery / Her Work</h2>
+    <p class="lead">Real treats made by NYWAY Sweet Treats. Tap a photo to see it bigger.</p>
+    <div class="gallery-grid" id="galleryGrid">
+      <button type="button" class="g-item" data-full="media/chocolate-strawberries-tray" data-cap="Chocolate covered strawberries with decorated pretzel rods and chocolate cookies"><picture><source srcset="media/chocolate-strawberries-tray.webp" type="image/webp"><img src="media/chocolate-strawberries-tray.jpg" alt="Tray of chocolate covered strawberries, decorated pretzel rods and chocolate cookies" loading="lazy" decoding="async" width="720" height="840"></picture></button>
+      <button type="button" class="g-item" data-full="media/white-chocolate-strawberries-tray" data-cap="White chocolate covered strawberries with pearl sprinkles, wafer cookies and pretzel rods"><picture><source srcset="media/white-chocolate-strawberries-tray.webp" type="image/webp"><img src="media/white-chocolate-strawberries-tray.jpg" alt="Tray of white chocolate covered strawberries with pearl sprinkles, wafer cookies and pretzel rods" loading="lazy" decoding="async" width="720" height="720"></picture></button>
+      <button type="button" class="g-item" data-full="media/white-chocolate-bows-tray" data-cap="White chocolate covered strawberries and bow-topped cookies with pretzels"><picture><source srcset="media/white-chocolate-bows-tray.webp" type="image/webp"><img src="media/white-chocolate-bows-tray.jpg" alt="White chocolate covered strawberries, bow-topped cookies and pretzel rods in a tray" loading="lazy" decoding="async" width="680" height="680"></picture></button>
+      <button type="button" class="g-item" data-full="media/chocolate-strawberries-closeup" data-cap="Close-up of chocolate covered strawberries and chocolate treats with sugar flowers"><picture><source srcset="media/chocolate-strawberries-closeup.webp" type="image/webp"><img src="media/chocolate-strawberries-closeup.jpg" alt="Close-up of chocolate covered strawberries and chocolate treats decorated with sugar flowers" loading="lazy" decoding="async" width="570" height="700"></picture></button>
+      <button type="button" class="g-item" data-full="media/white-chocolate-strawberries-closeup" data-cap="Close-up of white chocolate covered strawberries"><picture><source srcset="media/white-chocolate-strawberries-closeup.webp" type="image/webp"><img src="media/white-chocolate-strawberries-closeup.jpg" alt="Close-up of white chocolate covered strawberries with pearl sprinkles" loading="lazy" decoding="async" width="510" height="550"></picture></button>
+      <button type="button" class="g-item" data-full="media/assorted-chocolate-trays" data-cap="Assorted trays of chocolate covered strawberries and decorated chocolate treats"><picture><source srcset="media/assorted-chocolate-trays.webp" type="image/webp"><img src="media/assorted-chocolate-trays.jpg" alt="Assorted trays of chocolate covered strawberries and decorated chocolate treats" loading="lazy" decoding="async" width="720" height="720"></picture></button>
+    </div>
+  </div>
+</section>
+
+<dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
+  <button type="button" class="lb-close" id="lbClose" aria-label="Close photo">&times;</button>
+  <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">&#8249;</button>
+  <figure><picture><source id="lbWebp" type="image/webp"><img id="lbImg" alt=""></picture><figcaption id="lbCap"></figcaption></figure>
+  <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Next photo">&#8250;</button>
+</dialog>
 
 <!-- ADD-ONS -->
 <section class="section" id="addons">
@@ -291,7 +321,7 @@
             <a class="btn btn-ghost" id="btnText" href="#" hidden>Text order</a>
             <a class="btn btn-ghost" id="btnEmail" href="#" hidden>Email order</a>
           </div>
-          <p class="fine">Tap <b>Copy order</b>, then send it to us to confirm your order. Payment is required upfront to secure it. The total is an estimate until we confirm any custom work.</p>
+          <p class="fine">Use <b>Copy order</b>, <b>Text order</b> or <b>Email order</b> to send your order to us so we can confirm it. Payment is required upfront to secure it. The total is an estimate until we confirm any custom work.</p>
         </div>
       </div>
     </div>

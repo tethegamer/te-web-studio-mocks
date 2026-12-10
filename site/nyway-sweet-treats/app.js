@@ -62,9 +62,10 @@ const ADDONS = [
 /* ---------- helpers ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
-const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+const money = n => '$' + Number(n).toFixed(2); // cart, totals, order summary
+const moneyList = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2)); // menu/price list: exactly as on the flyer
 const optLabel = l => /^\d+$/.test(l) ? l + ' pc' : l;
-const priceTxt = o => money(o[1]) + (o[2] ? '+' : '');
+const priceTxt = o => moneyList(o[1]) + (o[2] ? '+' : '');
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const icon = (name, cls='ico') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const ITEMS = {};
@@ -74,7 +75,7 @@ MENU.forEach(c => c.items.forEach(i => { i.cat = c; ITEMS[i.id] = i; }));
 function featuredCard(it, cat){
   const o = it.options[0];
   const c = el('article', 'card' + (it.top ? ' top' : ''));
-  c.innerHTML = `${icon(cat.icon,'ico corner')}<h4></h4><div class="price">${money(o[1])}</div><ul></ul><button type="button" class="btn btn-primary" data-add data-item="${it.id}" data-opt="${o[0]}">Add to order</button>`;
+  c.innerHTML = `${icon(cat.icon,'ico corner')}<h4></h4><div class="price">${moneyList(o[1])}</div><ul></ul><button type="button" class="btn btn-primary" data-add data-item="${it.id}" data-opt="${o[0]}">Add to order</button>`;
   $('h4', c).textContent = it.name;
   const ul = $('ul', c);
   it.desc.split(/,\s*/).forEach(t => ul.appendChild(el('li', '', t)));
@@ -91,6 +92,11 @@ function renderMenu(){
     const d = el('article', 'cat');
     d.innerHTML = `<div class="cat-head">${icon(cat.icon)}<h3></h3></div>`;
     $('h3', d).textContent = cat.name;
+    if (cat.id === 'choc'){ // real photo of her chocolate covered strawberries
+      const ph = el('div', 'cat-photo');
+      ph.innerHTML = '<picture><source srcset="media/chocolate-strawberries-tray.webp" type="image/webp"><img src="media/chocolate-strawberries-tray.jpg" alt="Chocolate covered strawberries with decorated pretzel rods and chocolate cookies" loading="lazy" decoding="async" width="720" height="840"></picture>';
+      d.appendChild(ph);
+    }
     if (cat.note) d.appendChild(el('p', 'note', cat.note));
     cat.items.forEach(it => {
       const row = el('div', 'item');
@@ -172,6 +178,24 @@ function renderPicks(){
 
 /* ---------- cart ---------- */
 const cart = new Map(); // key -> {item, opt, choice, qty}
+const CART_KEY = 'nyway-cart-v1';
+function saveCart(){
+  try { localStorage.setItem(CART_KEY, JSON.stringify([...cart.values()].map(l => ({item: l.item.id, opt: l.opt[0], choice: l.choice, qty: l.qty})))); } catch(e){}
+}
+function loadCart(){
+  try {
+    const arr = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+    if (!Array.isArray(arr)) return;
+    arr.forEach(x => {
+      const item = ITEMS[x.item]; if (!item) return;
+      const opt = item.options.find(o => o[0] === x.opt); if (!opt) return;
+      const qty = Math.max(1, Math.min(999, parseInt(x.qty, 10) || 1));
+      const choice = item.choices && item.choices.includes(x.choice) ? x.choice : '';
+      cart.set([item.id, choice, opt[0]].join('|'), {item, opt, choice, qty});
+    });
+  } catch(e){}
+}
+loadCart();
 function addToCart(itemId, optLabelKey, choice){
   const item = ITEMS[itemId]; if (!item) return;
   const opt = item.options.find(o => o[0] === optLabelKey); if (!opt) return;
@@ -181,6 +205,14 @@ function addToCart(itemId, optLabelKey, choice){
   update();
 }
 function lineName(l){ return l.item.hideName ? l.item.cat.name : l.item.name; }
+function summaryName(l){ // order-summary label; custom cookies already say "Set of 12" in the detail
+  if (l.item.id === 'custom-cookies') return 'Custom Decorated Cookies – Set of 12';
+  return lineName(l);
+}
+function summaryDetail(l){
+  if (l.item.id === 'custom-cookies') return l.choice || '';
+  return lineDetail(l);
+}
 function lineDetail(l){
   return [l.choice, optLabel(l.opt[0])].filter(Boolean).join(' · ');
 }
@@ -188,9 +220,10 @@ function calc(){
   let items = 0, hasPlus = false, count = 0;
   cart.forEach(l => { items += l.opt[1] * l.qty; count += l.qty; if (l.opt[2]) hasPlus = true; });
   const checked = $$('[data-addon]:checked').map(i => ADDONS.find(a => a.id === i.dataset.addon));
-  const addons = checked.reduce((s, a) => s + a.min, 0);
-  if (checked.length) hasPlus = true;
-  const delivery = $('input[name=fulfil]:checked').value === 'delivery' ? DELIVERY_FEE : 0;
+  // an empty cart has no add-on or delivery charges
+  const addons = cart.size ? checked.reduce((s, a) => s + a.min, 0) : 0;
+  if (cart.size && checked.length) hasPlus = true;
+  const delivery = (cart.size > 0 && $('input[name=fulfil]:checked').value === 'delivery') ? DELIVERY_FEE : 0;
   return {items, addons, checked, delivery, count, hasPlus, total: items + addons + delivery};
 }
 function renderCart(){
@@ -225,12 +258,12 @@ function buildSummary(c){
   L.push(`Name: ${F.name() || '(not set)'}`);
   L.push(`Phone: ${F.phone() || '(not set)'}`);
   const del = F.fulfil() === 'delivery';
-  L.push(`Type: ${del ? 'Delivery (+' + money(DELIVERY_FEE) + ')' : 'Pickup'}`);
+  L.push(`Type: ${del ? 'Delivery' + (c.delivery ? ' (+' + money(DELIVERY_FEE) + ')' : '') : 'Pickup'}`);
   if (del) L.push(`Address: ${F.addr() || '(not set)'}`);
   L.push(`Desired ${del ? 'delivery' : 'pickup'} date: ${prettyDate(F.date())}`, '', 'Items:');
   if (!cart.size) L.push('  (nothing added yet)');
-  cart.forEach(l => L.push(`  - ${l.qty} x ${lineName(l)} (${lineDetail(l)}): ${money(l.opt[1] * l.qty)}${l.opt[2] ? '+' : ''}`));
-  if (c.checked.length){ L.push('', 'Add-ons:'); c.checked.forEach(a => L.push(`  - ${a.name} (${a.shown})`)); }
+  cart.forEach(l => { const d = summaryDetail(l); L.push(`  - ${l.qty} x ${summaryName(l)}${d ? ' (' + d + ')' : ''}: ${money(l.opt[1] * l.qty)}${l.opt[2] ? '+' : ''}`); });
+  if (cart.size && c.checked.length){ L.push('', 'Add-ons:'); c.checked.forEach(a => L.push(`  - ${a.name} (${a.shown})`)); }
   if (F.notes()) L.push('', 'Notes: ' + F.notes());
   L.push('', `Estimated total: ${money(c.total)}${c.hasPlus ? '+' : ''}`);
   if (c.hasPlus) L.push('(Custom items and add-ons are "starting at" prices; final total confirmed before payment.)');
@@ -251,16 +284,18 @@ function displayPhone(p){ // (980) 209-9747
 function igUrl(v){ return /^https?:\/\//i.test(v) ? v : 'https://instagram.com/' + v.replace(/^@/, '').replace(/^instagram\.com\//i, ''); }
 
 function update(){
+  saveCart();
   const c = calc();
   renderCart();
   const t = $('#totals'); t.innerHTML = '';
   const row = (k, v, cls) => { const d = el('div', cls); d.appendChild(el('dt', '', k)); d.appendChild(el('dd', '', v)); t.appendChild(d); };
   row('Treats (' + c.count + ')', money(c.items) + (cart.size && [...cart.values()].some(l => l.opt[2]) ? '+' : ''));
-  if (c.checked.length) row('Add-ons (starting at)', money(c.addons) + '+');
+  if (cart.size && c.checked.length) row('Add-ons (starting at)', money(c.addons) + '+');
   if (c.delivery) row('Delivery', money(c.delivery));
   row('Estimated total', money(c.total) + (c.hasPlus ? '+' : ''), 'grand');
   const text = buildSummary(c);
-  $('#summaryText').textContent = text;
+  const pre = $('#summaryText'); pre.textContent = '';
+  text.split('\n').forEach(t => { const sp = document.createElement('span'); sp.className = 'sl'; sp.textContent = t || '\u00a0'; pre.appendChild(sp); });
   // contact links (re-built each update so they always carry the latest summary)
   if (CONTACT.phone) $('#btnText').href = 'sms:' + sanitizePhone(CONTACT.phone) + '?&body=' + encodeURIComponent(text);
   if (CONTACT.email) $('#btnEmail').href = 'mailto:' + CONTACT.email + '?subject=' + encodeURIComponent(BIZ + ' order request' + (F.name() ? ' - ' + F.name() : '')) + '&body=' + encodeURIComponent(text);
@@ -277,10 +312,13 @@ function validate(){
   $$('.bad').forEach(e => e.classList.remove('bad'));
   const need = [];
   if (!cart.size) need.push([ $('#picks'), 'Add at least one treat to your cart.' ]);
-  if (!F.date()) need.push([ $('#fDate'), 'Choose your desired date.' ]);
+  const minDate = $('#fDate').min, dv = F.date();
+  if (!dv) need.push([ $('#fDate'), 'Choose your desired date.' ]);
+  else if (minDate && dv < minDate) need.push([ $('#fDate'), 'Choose a date that is today or later.' ]);
   if (F.fulfil() === 'delivery' && !F.addr()) need.push([ $('#fAddr'), 'Add your delivery address.' ]);
   if (!F.name()) need.push([ $('#fName'), 'Add your name.' ]);
   if (!F.phone()) need.push([ $('#fPhone'), 'Add your phone number.' ]);
+  else if (F.phone().replace(/\D/g, '').length < 10) need.push([ $('#fPhone'), 'Enter a valid phone number.' ]);
   const err = $('#formError');
   if (!need.length){ err.hidden = true; return true; }
   need.forEach(([e]) => { if (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA') e.classList.add('bad'); });
@@ -360,6 +398,10 @@ function init(){
 
   $('#orderForm').addEventListener('input', update);
   $('#orderForm').addEventListener('change', update);
+  const revalidate = () => { if (!$('#formError').hidden) validate(); };
+  $('#orderForm').addEventListener('input', revalidate);
+  $('#orderForm').addEventListener('change', revalidate);
+  document.addEventListener('click', e => { if (e.target.closest('[data-add],.stepper button')) setTimeout(revalidate, 0); });
   $('#orderForm').addEventListener('submit', e => e.preventDefault());
 
   $('#btnCopy').addEventListener('click', async () => {
@@ -369,10 +411,53 @@ function init(){
   });
   ['#btnText', '#btnEmail'].forEach(s => $(s).addEventListener('click', e => { update(); if (!validate()) e.preventDefault(); }));
 
+  // chips: hide the right-edge fade once scrolled to the end
+  const chipRow = $('#chips');
+  const chipFade = () => chipRow.classList.toggle('at-end', chipRow.scrollLeft + chipRow.clientWidth >= chipRow.scrollWidth - 4);
+  chipRow.addEventListener('scroll', chipFade, {passive:true});
+  window.addEventListener('resize', chipFade);
+  chipFade();
+
+  // hero clip: autoplay only when motion is allowed
+  const hv = $('#heroVideo');
+  if (hv){
+    const rm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => { if (rm.matches){ hv.pause(); hv.removeAttribute('autoplay'); } else { hv.play().catch(() => {}); } };
+    sync(); rm.addEventListener && rm.addEventListener('change', sync);
+  }
+
+  // gallery lightbox
+  const lb = $('#lightbox');
+  if (lb && typeof lb.showModal === 'function'){
+    const items = $$('#galleryGrid .g-item');
+    let idx = 0, opener = null;
+    const show = i => {
+      idx = (i + items.length) % items.length;
+      const it = items[idx];
+      $('#lbWebp').srcset = it.dataset.full + '.webp';
+      const img = $('#lbImg'); img.src = it.dataset.full + '.jpg'; img.alt = $('img', it).alt;
+      $('#lbCap').textContent = it.dataset.cap || '';
+    };
+    items.forEach((it, i) => it.addEventListener('click', () => { opener = it; show(i); lb.showModal(); }));
+    $('#lbClose').addEventListener('click', () => lb.close());
+    $('#lbPrev').addEventListener('click', () => show(idx - 1));
+    $('#lbNext').addEventListener('click', () => show(idx + 1));
+    lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
+    lb.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(idx + 1); if (e.key === 'ArrowLeft') show(idx - 1); });
+    lb.addEventListener('close', () => { if (opener) opener.focus(); });
+  }
+
   // nav
   const nav = $('#nav'), tog = $('#navToggle');
   tog.addEventListener('click', () => { const o = nav.classList.toggle('open'); tog.setAttribute('aria-expanded', o); tog.setAttribute('aria-label', o ? 'Close menu' : 'Open menu'); });
   nav.addEventListener('click', e => { if (e.target.closest('a')){ nav.classList.remove('open'); tog.setAttribute('aria-expanded', false); } });
+  const closeNav = () => { nav.classList.remove('open'); tog.setAttribute('aria-expanded', false); tog.setAttribute('aria-label', 'Open menu'); };
+  document.addEventListener('click', e => {
+    if (nav.classList.contains('open') && !nav.contains(e.target) && !tog.contains(e.target)) closeNav();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && nav.classList.contains('open')){ closeNav(); tog.focus(); }
+  });
   const hdr = $('.site-header');
   const onScroll = () => hdr.classList.toggle('scrolled', window.scrollY > 24);
   onScroll(); window.addEventListener('scroll', onScroll, {passive:true});

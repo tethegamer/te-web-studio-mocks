@@ -294,3 +294,9 @@ input[type=date]{color-scheme:dark}
 @media (min-width:640px){.gallery-grid{grid-template-columns:repeat(3,1fr);gap:1rem}.hero-clip{width:280px}}
 @media (prefers-reduced-motion:reduce){.g-item img{transition:none}}
 .tagline span{display:inline-block;white-space:nowrap}
+
+/* pay now + payment return banner */
+.btn-pay{background:linear-gradient(135deg,#ffd89a,#f2b457);color:#3d0830;box-shadow:0 8px 22px rgba(242,180,87,.35)}
+.btn-pay:disabled{opacity:.7;cursor:progress}
+.pay-banner{border-radius:14px;padding:.9rem 1rem;margin:0 0 1rem;font-weight:600;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.pay-banner.ok{background:rgba(80,200,120,.16);border-color:#7fe0a0;color:#d9ffe6}

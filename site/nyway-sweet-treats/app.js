@@ -8,6 +8,9 @@
    "Copy order" always works.
    ===================================================================== */
 const CONTACT = {phone:'9802099747', email:'nyhandrapolk0@gmail.com', instagram:'it_nyway', city:''};
+/* Checkout backend URL for the "Pay now" button (Stripe Checkout).
+   Empty = button hidden. Example: 'https://nyway-checkout.onrender.com' (no trailing slash). */
+const CHECKOUT_URL = '';
 /* ===================================================================== */
 
 (() => {
@@ -417,6 +420,50 @@ function init(){
   chipRow.addEventListener('scroll', chipFade, {passive:true});
   window.addEventListener('resize', chipFade);
   chipFade();
+
+  // ---- Pay now (Stripe Checkout via the checkout backend) ----
+  const payBtn = $('#btnPay');
+  if (payBtn){
+    payBtn.hidden = !CHECKOUT_URL;
+    payBtn.addEventListener('click', async () => {
+      if (!CHECKOUT_URL || !validate()) return;
+      const payload = {
+        cart: [...cart.values()].map(l => ({item: l.item.id, option: l.opt[0], choice: l.choice, qty: l.qty})),
+        fulfil: F.fulfil(),
+        date: F.date(),
+        addons: $$('[data-addon]:checked').map(i => i.dataset.addon),
+        name: F.name(), phone: F.phone(), address: F.addr(), notes: F.notes()
+      };
+      payBtn.disabled = true; const old = payBtn.textContent; payBtn.textContent = 'Opening secure checkout…';
+      try {
+        const r = await fetch(CHECKOUT_URL.replace(/\/$/, '') + '/create-checkout-session', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.url) throw new Error(data.error || 'Could not start checkout.');
+        window.location.href = data.url;
+      } catch (e){
+        const err = $('#formError'); err.textContent = e.message || 'Could not start checkout. You can send your order by text instead.'; err.hidden = false;
+        payBtn.disabled = false; payBtn.textContent = old;
+      }
+    });
+  }
+
+  // ---- return states from Stripe: ?paid=1 / ?canceled=1 ----
+  const qs = new URLSearchParams(window.location.search);
+  const banner = $('#payBanner');
+  if (banner && qs.get('paid') === '1'){
+    banner.hidden = false;
+    banner.textContent = 'Thank you! Your payment went through and your order is in. We\u2019ll contact you to confirm the details.';
+    banner.classList.add('ok');
+    cart.clear(); saveCart(); update();
+  } else if (banner && qs.get('canceled') === '1'){
+    banner.hidden = false;
+    banner.textContent = 'Checkout was canceled. Your cart is still here whenever you\u2019re ready.';
+  }
+  if (banner && !banner.hidden){
+    history.replaceState(null, '', window.location.pathname + window.location.hash);
+    $('#order').scrollIntoView();
+  }
 
   // hero clip: autoplay only when motion is allowed
   const hv = $('#heroVideo');
